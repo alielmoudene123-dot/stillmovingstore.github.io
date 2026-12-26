@@ -1,0 +1,14 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
+<title>Contact - Still Moving</title></head><body>
+<header class="nav"><strong class="logo">STILL MOVING</strong><nav><a class="pbtn" href="produits.html">Produits</a><a class="pbtn" href="aide.html">Aide</a></nav></header>
+<main><h2>Contactez-nous</h2><div id="links">Chargement...</div></main>
+<script>
+(async()=>{
+  const {data}=await db.from("settings").select("*").eq("id",1).maybeSingle();
+  const d=data||{instagram:"https://www.instagram.com/still_moving_store"};
+  let n=(d.whatsapp||"").replace(/\D/g,"").replace(/^00/,""); if(n.startsWith("0"))n="212"+n.slice(1);
+  const link=(v,base)=>{v=(v||"").trim();if(!v)return"";if(/^https?:\/\//i.test(v))return v;return /\.com/i.test(v)?"https://"+v:base+v.replace(/^@/,"")};
+  const L=[["WhatsApp",n&&"https://wa.me/"+n],["TikTok",link(d.tiktok,"https://www.tiktok.com/@")],["Instagram",link(d.instagram,"https://www.instagram.com/")]].filter(x=>x[1]);
+  $("links").innerHTML=L.map(([t,u])=>`<a class="cta contact" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join("")||"Bientôt disponible.";
+})();
+</script><script src="bot.js"></script></body></html>

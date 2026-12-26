@@ -1,0 +1,52 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
+<title>Produits - Still Moving</title></head><body>
+<header class="nav"><a class="logo" href="index.html" style="text-decoration:none">STILL MOVING</a><nav><a class="pbtn" href="produits.html">Produits</a><a class="pbtn" href="contact.html">Contact</a><a class="pbtn" href="aide.html">Aide</a></nav><button id="open">Panier (0)</button></header>
+<main id="shop"><h2>Nouveautés</h2><div class="grid" id="grid">Chargement...</div></main>
+<footer id="contact"><strong>Still Moving Store</strong><a href="contact.html">Contact</a><span>Lbss w 7kem</span></footer>
+<dialog id="dlg"><button id="close">Fermer</button><div id="box"></div></dialog>
+<script>
+let P=[], cart=[];
+try{cart=JSON.parse(localStorage.getItem("cart"))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem("cart",JSON.stringify(cart))}catch(e){} $("open").textContent=`Panier (${cart.length})`};
+const show=h=>{$("box").innerHTML=h; if(!$("dlg").open)$("dlg").showModal()};
+const list=s=>s.split(",").map(x=>x.trim()).filter(Boolean);
+const opts=s=>list(s).map(x=>`<option>${esc(x)}</option>`).join("");
+const pic=p=>p.image?`<img src="${esc(p.image)}" alt="${esc(p.name)}">`:"";
+$("close").onclick=()=>$("dlg").close();
+async function load(){
+  const {data,error}=await db.from("products").select("*").order("id");
+  if(error){$("grid").textContent="Impossible de charger les produits.";return}
+  P=data; $("grid").innerHTML=P.length?"":"Aucun produit pour le moment.";
+  P.forEach(p=>{const d=document.createElement("div");d.className="card";
+    d.innerHTML=`${pic(p)}<h3>${esc(p.name)}</h3><p>${p.price} DH</p><button>Choisir la taille</button>`;
+    d.querySelector("button").onclick=()=>product(p);$("grid").append(d)});
+}
+async function product(p){
+  show(`${pic(p)}<h2>${esc(p.name)}</h2><p>${p.price} DH</p><p>${esc(p.details)}</p><h2>Choisir</h2>Taille<select id="size">${opts(p.sizes)}</select>Couleur<select id="color">${opts(p.colors)}</select><button id="add">Ajouter au panier</button>
+  <h2>Avis</h2><div id="rev"></div><input id="who" placeholder="Votre nom" maxlength="40"><select id="stars"><option value="5">★★★★★</option><option value="4">★★★★</option><option value="3">★★★</option><option value="2">★★</option><option value="1">★</option></select><textarea id="com" placeholder="Commentaire" maxlength="500"></textarea><button id="send">Publier l’avis</button><p id="msg"></p>`);
+  $("add").onclick=()=>{cart.push({id:p.id,name:p.name,price:p.price,size:$("size").value,color:$("color").value});save();basket()};
+  $("send").onclick=async()=>{
+    const {error}=await db.from("reviews").insert({product_id:p.id,name:$("who").value.trim(),stars:+$("stars").value,comment:$("com").value.trim()});
+    if(error)$("msg").textContent="Avis non envoyé : écrivez votre nom."; else product(p)};
+  const {data}=await db.from("reviews").select("*").eq("product_id",p.id).order("id",{ascending:false});
+  $("rev").innerHTML=(data||[]).map(r=>`<p><b>${esc(r.name)}</b> ${"★".repeat(r.stars)}<br>${esc(r.comment)}</p>`).join("")||"<p>Pas encore d’avis.</p>";
+}
+function basket(){
+  show(`<h2>Panier</h2>${cart.map((i,n)=>`<p>${esc(i.name)}, ${esc(i.size)}, ${esc(i.color)}, ${i.price} DH <button data-n="${n}">Retirer</button></p>`).join("")||"<p>Vide.</p>"}`+(cart.length?`<p><b>Total : ${cart.reduce((s,i)=>s+i.price,0)} DH</b></p><h2>Vos informations</h2><form id="f"><input name="name" placeholder="Nom complet" required><input name="phone" placeholder="Numéro WhatsApp" pattern="(\\+212|0)[5-7][0-9]{8}" required><input name="city" placeholder="Ville" required><textarea name="address" placeholder="Adresse" required></textarea><button>Confirmer la commande</button><p id="msg"></p></form>`:""));
+  document.querySelectorAll("[data-n]").forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.n,1);save();basket()});
+  if($("f"))$("f").onsubmit=async e=>{e.preventDefault();const btn=e.submitter;btn.disabled=true;
+    const {error}=await db.from("orders").insert({...Object.fromEntries(new FormData(e.target)),items:cart});
+    if(error){btn.disabled=false;$("msg").textContent="Commande non envoyée, réessayez.";return}
+    cart=[];save();show("<h2>Commande confirmée</h2><p>Merci ! Nous vous contacterons sur WhatsApp.</p>")};
+}
+$("open").onclick=basket; save(); load(); if(location.hash==="#panier")basket();
+</script><script>
+// cartes qui s'inclinent en 3D
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
+  const reset=()=>document.querySelectorAll("#grid .card").forEach(c=>c.style.transform="");
+  $("grid").addEventListener("pointermove",e=>{reset();const c=e.target.closest(".card");if(!c)return;
+    const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    c.style.transform=`perspective(700px) rotateY(${x*16}deg) rotateX(${-y*16}deg) scale(1.03)`});
+  ["pointerleave","pointerup","pointercancel"].forEach(n=>$("grid").addEventListener(n,reset));
+}
+</script><script src="bot.js"></script></body></html>
